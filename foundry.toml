@@ -8,6 +8,8 @@ optimizer_runs = 200
 evm_version = "cancun"
 via_ir = true
 isolate = true   # each top-level call is its own transaction, as on chain (transient storage resets)
+fs_permissions = [{ access = "read", path = "./test/golden" }]
+gas_limit = "18446744073709551615"   # the exhaustive renderer test draws 606,528 cats
 
 [profile.default.invariant]
 runs = 64

@@ -12,13 +12,15 @@ Site: https://schrodingers.xyz. How the keys work: https://schrodingers.xyz/docs
 |---|---|
 | Collection | [`0xdAa0eab47b6378A1826fAa684e5199725BF9432c`](https://etherscan.io/address/0xdAa0eab47b6378A1826fAa684e5199725BF9432c) |
 | PunkVault | [`0x42cB885AB2126661033E5A3e4fa3CBE06c8CA736`](https://etherscan.io/address/0x42cB885AB2126661033E5A3e4fa3CBE06c8CA736) |
+| Renderer | [`0x622414a541b6c90C65DbC70d77bD28C2D2DFc273`](https://etherscan.io/address/0x622414a541b6c90C65DbC70d77bD28C2D2DFc273) |
 
-The contracts are immutable and have no admin. The deployer keeps a single power, `setRenderer`, which can be used once. Details in [`deploy/MAINNET.md`](deploy/MAINNET.md).
+The contracts are immutable and have no admin. The deployer had a single power, `setRenderer`, usable once. It has been used, so nothing can be changed any more. Details in [`deploy/MAINNET.md`](deploy/MAINNET.md).
 
 - `src/WOTS.sol`: the signature verifier. 64 message digits and 3 checksum digits, 67 chains of 15 keccak256 steps, every hash bound to a context.
 - `src/Collection.sol`: mint, signed actions (transfer, list, accept a bid), buy and bid, and the built-in market. No royalties, no fee.
 - `src/PunkVault.sol`: receives the mint proceeds and buys CryptoPunks offered for public sale. Anyone can trigger a purchase and is paid a fixed reward. Nothing can be withdrawn.
 - `src/Sweeper.sol`: stateless helper to buy several listings in one transaction.
+- `src/Renderer.sol`: traits and image from a cat's seed, computed on chain. `image(id)` on the collection returns the SVG, and `metadata(id)` on the renderer returns the usual JSON. A test checks all 606,528 combinations of type, traits and background against the TypeScript reference, pixel for pixel.
 
 ```sh
 forge install foundry-rs/forge-std

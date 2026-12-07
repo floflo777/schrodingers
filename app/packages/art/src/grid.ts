@@ -39,7 +39,7 @@ export const BASE: readonly string[] = [
 ];
 
 /** Ear shapes: rows replacing the template from row `y0` (head.py EARS). */
-const EARS: Record<string, { y0: number; rows: readonly string[] }> = {
+export const EARS: Record<string, { y0: number; rows: readonly string[] }> = {
   "small-ears": {
     y0: 2,
     rows: [
@@ -89,14 +89,14 @@ const EARS: Record<string, { y0: number; rows: readonly string[] }> = {
 type Cell = readonly [x: number, y: number, ch: string];
 
 /** Crown tuft (head.py CROWN["houppe"]). */
-const TUFT: readonly Cell[] = [
+export const TUFT: readonly Cell[] = [
   [10, 2, "K"], [12, 2, "K"], [10, 3, "K"], [12, 3, "K"], [11, 3, "K"], [9, 4, "K"], [10, 4, "O"],
   [11, 4, "K"], [12, 4, "O"], [13, 4, "K"], [9, 5, "K"], [10, 5, "O"], [11, 5, "O"], [12, 5, "O"],
   [13, 5, "K"], [10, 6, "O"], [11, 6, "O"], [12, 6, "O"],
 ];
 
 /** Static marks (head.py MARKS); each cell is only painted over O, s or W. */
-const MARKS: Record<string, readonly Cell[]> = {
+export const MARKS: Record<string, readonly Cell[]> = {
   spot: [
     [9, 9, "M"], [10, 9, "M"], [11, 9, "M"], [12, 9, "M"], [9, 10, "M"], [12, 10, "M"], [9, 11, "M"],
     [12, 11, "M"], [10, 12, "M"], [11, 12, "M"],
@@ -105,7 +105,7 @@ const MARKS: Record<string, readonly Cell[]> = {
 };
 
 /** Tuft points of the scruffy coat (head.py cheeks("hirsute")). */
-const SCRUFFY: readonly (readonly [number, number])[] = [
+export const SCRUFFY: readonly (readonly [number, number])[] = [
   [19, 8], [20, 10], [21, 13], [19, 16], [19, 19], [20, 21], [2, 10], [1, 13], [3, 19],
 ];
 

@@ -28,7 +28,7 @@ const PENDANT: Rgb = [120, 250, 255];
 const PENDANT_SHADE: Rgb = [40, 190, 210];
 const WHITE: Rgb = [250, 244, 232];
 
-interface Coat {
+export interface Coat {
   fur: Rgb;
   stripe: Rgb | null; // null: stripes drawn as fur
   outline: Rgb;
@@ -42,7 +42,7 @@ const coat = (fur: Rgb, stripe: Rgb | null, o: Partial<Coat> = {}): Coat => ({
 });
 
 /** coats.COATS / coats.RARES entries of the six types (schrodinger is added by gen10). */
-const COATS: Record<CatType, Coat> = {
+export const COATS: Record<CatType, Coat> = {
   ginger: coat([226, 138, 58], [178, 92, 36]),
   grey: coat([150, 156, 166], [96, 100, 112]),
   white: coat([234, 228, 216], null),
@@ -54,7 +54,7 @@ const COATS: Record<CatType, Coat> = {
 const sum = (c: Rgb): number => c[0] + c[1] + c[2];
 const map = (c: Rgb, f: (v: number) => number): Rgb => [f(c[0]), f(c[1]), f(c[2])];
 
-function cellColour(ch: string, c: Coat): Rgb {
+export function cellColour(ch: string, c: Coat): Rgb {
   switch (ch) {
     case "K": return c.outline;
     case "P": return c.pink;
@@ -81,7 +81,7 @@ function cellColour(ch: string, c: Coat): Rgb {
 // ---- Overlay palette and layers (traits.py) --------------------------------------------------
 
 /** traits.C: the overlay palette, by character. */
-const C: Record<string, Rgb> = {
+export const C: Record<string, Rgb> = {
   K: [0, 0, 0], W: [250, 244, 232], w: [214, 202, 186], P: [232, 140, 150],
   R: [196, 60, 60], r: [150, 40, 44], N: [46, 58, 104], n: [30, 38, 72], Y: [236, 190, 70], y: [190, 140, 40],
   G: [120, 250, 255], g: [40, 190, 210], V: [98, 140, 92], v: [70, 104, 66], S: [170, 176, 188], s: [120, 126, 140],
@@ -92,13 +92,13 @@ const C: Record<string, Rgb> = {
 };
 
 /** A layer is either rows of characters ('.' = untouched) or a list of cells. */
-type Layer = readonly string[] | readonly (readonly [number, number, string])[];
+export type Layer = readonly string[] | readonly (readonly [number, number, string])[];
 
 /** Rows with `empty` leading blank rows (the Python overlays start with "" rows). */
 const rows = (empty: number, ...r: string[]): string[] => [...Array<string>(empty).fill(""), ...r];
 
 /** Headwear drawn over everything (traits.HEAD). */
-const HEADWEAR: Record<string, Layer> = {
+export const HEADWEAR: Record<string, Layer> = {
   beanie: rows(1,
     "..........KKK",
     ".....K...KWWWK.K",
@@ -146,7 +146,7 @@ const HEADWEAR: Record<string, Layer> = {
 };
 
 /** Eyewear (traits.EYEWEAR). */
-const EYEWEAR: Record<string, Layer> = {
+export const EYEWEAR: Record<string, Layer> = {
   "round-glasses": rows(9,
     "...KKKK..KKKKK",
     "...K..K..K...K",
@@ -176,7 +176,7 @@ const EYEWEAR: Record<string, Layer> = {
 };
 
 /** Mouth items (traits.MOUTH). */
-const MOUTH: Record<string, Layer> = {
+export const MOUTH: Record<string, Layer> = {
   feather: rows(14,
     "......K",
     "....KNK",
@@ -194,7 +194,7 @@ const MOUTH: Record<string, Layer> = {
 };
 
 /** Neck pendants (traits.NECK); "collar" keeps the plain collar, "scarf" is drawn separately. */
-const NECK: Record<string, Layer> = {
+export const NECK: Record<string, Layer> = {
   collar: [],
   crystal: [
     [10, 17, "N"], [10, 18, "K"], [9, 19, "K"], [10, 19, "G"], [11, 19, "K"], [8, 20, "K"], [9, 20, "G"], [10, 20, "g"],
@@ -216,7 +216,7 @@ const NECK: Record<string, Layer> = {
   ],
 };
 
-const SCARF: Layer = rows(16,
+export const SCARF: Layer = rows(16,
   "......KRRRRRRRRRRK",
   "......KrrrrrrrrrrK",
   ".............KRRK",
@@ -224,7 +224,7 @@ const SCARF: Layer = rows(16,
   "..............KK");
 
 /** Pixels lightened by the cube's glow (traits.render, after the neck). */
-const CUBE_GLOW: readonly (readonly [number, number])[] = [[8, 18], [12, 18], [10, 20], [8, 19], [12, 19]];
+export const CUBE_GLOW: readonly (readonly [number, number])[] = [[8, 18], [12, 18], [10, 20], [8, 19], [12, 19]];
 
 // ---- Pixel helpers ---------------------------------------------------------------------------
 
