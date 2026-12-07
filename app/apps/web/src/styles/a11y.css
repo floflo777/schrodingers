@@ -1,0 +1,53 @@
+/* Global accessibility rules. Import once in app/layout.tsx after the main stylesheet:
+     import "@/styles/a11y.css";
+   The variables are those of the first single-file page. */
+
+/* Skip link: first focusable element of <body>, visible only when focused. */
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -100px;
+  z-index: 100;
+  padding: .6rem 1rem;
+  background: var(--ink, #151318);
+  color: var(--paper, #f3efe6);
+  font-weight: 700;
+  text-decoration: none;
+}
+.skip-link:focus { top: 1rem; outline: 3px solid var(--slate, #638596); outline-offset: 2px; }
+
+/* Visible focus everywhere, for keyboard users only. */
+:focus-visible { outline: 3px solid var(--slate, #638596); outline-offset: 2px; }
+
+/* Text for screen readers only (icon buttons, table captions, status details). */
+.sr-only {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0);
+  white-space: nowrap; border: 0;
+}
+
+/* Pixel art is never smoothed, whatever the size. */
+img.pixel, .pixel img, canvas.pixel { image-rendering: pixelated; image-rendering: crisp-edges; }
+@supports (image-rendering: pixelated) { img.pixel, .pixel img, canvas.pixel { image-rendering: pixelated; } }
+
+/* Sticky header must not hide the target of an in-page link or the focused element. */
+html { scroll-padding-top: 4.5rem; }
+
+/* Respect the system setting: no smooth scroll, no animation, no transitions. */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Windows high contrast / forced colours: keep borders and focus visible. */
+@media (forced-colors: active) {
+  .btn, button { border: 2px solid ButtonText; }
+  :focus-visible { outline: 3px solid Highlight; }
+}

@@ -1,0 +1,6 @@
+# Report a vulnerability in the site or the contracts by direct message on X.
+# Please do not post details publicly before a fix. Do not send seed phrases or keys, ever.
+Contact: https://x.com/X_HANDLE
+Expires: 2027-12-06T00:00:00Z
+Preferred-Languages: en
+Canonical: https://schrodingers.xyz/.well-known/security.txt

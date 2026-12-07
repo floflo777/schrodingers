@@ -1,0 +1,12 @@
+node_modules/
+out/
+cache/
+broadcast/
+.next/
+*.tsbuildinfo
+next-env.d.ts
+*.db
+*.db-*
+.env
+.env.*
+shots/

@@ -1,0 +1,19 @@
+{
+  "name": "@pq/indexer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Follows the Collection and PunkVault contracts into SQLite and serves the JSON API of app/shared/api.ts",
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning --import ./src/register.ts src/main.ts",
+    "typecheck": "tsc -p .",
+    "test": "node --disable-warning=ExperimentalWarning --import ./src/register.ts --test --test-concurrency=1 test/*.test.ts",
+    "test:unit": "node --disable-warning=ExperimentalWarning --import ./src/register.ts --test test/unit.test.ts",
+    "load": "node --disable-warning=ExperimentalWarning --import ./src/register.ts scripts/load.ts"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,132 @@
+# Example for nginx 1.18, to be placed in /etc/nginx/conf.d/pq.conf (http context).
+# The page is a static file. The only sensitive endpoint is /rpc, the read relay to the node:
+# nginx applies the per-IP limits there, then passes the request to the rpc-filter.mjs filter, which
+# listens on 127.0.0.1:8799 and is the one that decides what may reach the node (see README.md).
+#
+# To adapt: server_name, certificates, root, and the rates if needed.
+
+# ───── shared zones (http context) ─────
+# A request to /rpc served from the filter's cache costs almost nothing: the nginx limit can stay
+# generous, it mostly protects nginx and the filter themselves. The cost to the node is bounded by
+# the filter's per-address budget (IP_RATE, IP_BURST).
+limit_req_zone  $binary_remote_addr zone=pq_rpc:20m  rate=10r/s;
+limit_conn_zone $binary_remote_addr zone=pq_conn:20m;
+limit_req_status  429;
+limit_conn_status 429;
+
+upstream pq_rpc_filter {
+    server 127.0.0.1:8799;
+    keepalive 64;
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name example.org;
+
+    ssl_certificate     /etc/letsencrypt/live/example.org/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/example.org/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    # ───── real visitor address behind Cloudflare ─────
+    # Without this, every request appears to come from Cloudflare and the per-address limit is worthless.
+    # Only Cloudflare's ranges are trusted (list to keep up to date: https://www.cloudflare.com/ips/).
+    # The server's firewall should also accept port 443 only from these ranges, otherwise
+    # an attacker can bypass Cloudflare by targeting the server's address directly.
+    real_ip_header CF-Connecting-IP;
+    set_real_ip_from 173.245.48.0/20;
+    set_real_ip_from 103.21.244.0/22;
+    set_real_ip_from 103.22.200.0/22;
+    set_real_ip_from 103.31.4.0/22;
+    set_real_ip_from 141.101.64.0/18;
+    set_real_ip_from 108.162.192.0/18;
+    set_real_ip_from 190.93.240.0/20;
+    set_real_ip_from 188.114.96.0/20;
+    set_real_ip_from 197.234.240.0/22;
+    set_real_ip_from 198.41.128.0/17;
+    set_real_ip_from 162.158.0.0/15;
+    set_real_ip_from 104.16.0.0/13;
+    set_real_ip_from 104.24.0.0/14;
+    set_real_ip_from 172.64.0.0/13;
+    set_real_ip_from 131.0.72.0/22;
+    set_real_ip_from 2400:cb00::/32;
+    set_real_ip_from 2606:4700::/32;
+    set_real_ip_from 2803:f800::/32;
+    set_real_ip_from 2405:b500::/32;
+    set_real_ip_from 2405:8100::/32;
+    set_real_ip_from 2a06:98c0::/29;
+    set_real_ip_from 2c0f:f248::/32;
+
+    server_tokens off;
+    root /var/www/pq;
+    charset utf-8;
+
+    # ───── security headers ─────
+    # They are all set here, at server level. In nginx, a single add_header in a location block
+    # replaces all inherited ones: none of the location blocks below contains one, and none must be
+    # added without copying the whole list into it.
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "no-referrer" always;
+    add_header Permissions-Policy "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), interest-cohort=()" always;
+    add_header Cross-Origin-Opener-Policy "same-origin" always;
+    add_header Cross-Origin-Resource-Policy "same-origin" always;
+    # The content policy is written by the site build (app/apps/web/deploy/csp.conf): copy it over
+    # again with every new version of the site.
+    include /etc/nginx/pq/csp.conf;
+
+    gzip on;
+    gzip_comp_level 2;
+    gzip_min_length 1024;
+    gzip_proxied any;
+    gzip_types application/json;   # text/html is always compressed
+
+    # ───── the page ─────
+    location = / {
+        try_files /index.html =404;
+        expires -1;   # "Cache-Control: no-cache" without add_header: a corrected page propagates immediately
+    }
+    location = /index.html {
+        expires -1;
+    }
+    location / {
+        return 404;
+    }
+
+    # ───── read relay ─────
+    location = /rpc {
+        if ($request_method != POST) { return 405; }
+
+        limit_req  zone=pq_rpc burst=60 nodelay;
+        limit_conn pq_conn 16;
+
+        # the page's largest request is about 110 KB (a batched read of 700 calls)
+        client_max_body_size    256k;
+        client_body_buffer_size 256k;
+        client_body_timeout     5s;
+
+        proxy_pass http://pq_rpc_filter/rpc;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host "localhost";
+        proxy_set_header X-Real-IP $remote_addr;   # the filter's per-address budget relies on it
+        proxy_set_header X-Forwarded-For "";
+        proxy_set_header Cookie "";
+        proxy_connect_timeout 2s;
+        proxy_send_timeout    5s;
+        proxy_read_timeout    15s;
+        proxy_buffer_size 16k;
+        proxy_buffers 32 16k;             # a whole response fits in memory (32 buffers of 16 KB)
+        proxy_max_temp_file_size 0;
+        proxy_intercept_errors off;
+    }
+}
+
+# Port 80 redirect (omit it if another block already handles it for this name).
+server {
+    listen 80;
+    listen [::]:80;
+    server_name example.org;
+    return 301 https://$host$request_uri;
+}

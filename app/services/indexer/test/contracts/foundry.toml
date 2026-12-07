@@ -1,0 +1,14 @@
+# Minimal Foundry project for the indexer tests: compiles a copy of ../../../../../src (written to gen/
+# by test/chain.ts at each run) and the mocks below. Same compiler settings as the root project.
+[profile.default]
+src = "."
+test = "none"
+script = "none"
+out = "out"
+cache_path = "cache"
+libs = []
+solc = "0.8.24"
+optimizer = true
+optimizer_runs = 200
+evm_version = "cancun"
+via_ir = true

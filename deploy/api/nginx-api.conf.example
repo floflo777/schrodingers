@@ -1,0 +1,72 @@
+# /api → indexer, with a one-second micro-cache. To merge into the site configuration of
+# ../rpc/nginx.conf.example (or its successor): the first part goes in the http context
+# (e.g. /etc/nginx/conf.d/pq-api-zones.conf), the location block inside the existing `server { }`.
+#
+# How the layers share the load:
+#   - the indexer answers every request from a prebuilt buffer (gzip and brotli precompressed) with
+#     Cache-Control (stats 2 s, activity 2 s, cats 5 s, cat 5 s, traits 10 s) and an ETag;
+#   - nginx keeps each URL (per encoding) for 1 s, lets one request through to refresh it
+#     (proxy_cache_lock) and serves the stale copy meanwhile, so the indexer sees at most about one
+#     request per URL, per encoding, per second whatever the traffic;
+#   - browsers (and Cloudflare, if a Cache Rule makes /api/* eligible with "respect origin") follow the
+#     indexer's Cache-Control and revalidate with If-None-Match (304, empty body).
+#
+# Do not put add_header in the location below: in nginx, one add_header in a location drops every
+# add_header inherited from the server block (the security headers of the site).
+
+# ───── http context ─────
+proxy_cache_path /var/cache/nginx/pq_api levels=1:2 keys_zone=pq_api:10m max_size=256m inactive=10m use_temp_path=off;
+
+# one cache entry per encoding actually served by the indexer, whatever the exact client header
+map $http_accept_encoding $pq_api_encoding {
+    default      "";
+    "~*\bbr\b"   "br";
+    "~*\bgzip\b" "gzip";
+}
+
+limit_req_zone $binary_remote_addr zone=pq_api_ip:20m rate=30r/s;
+
+upstream pq_indexer {
+    server 127.0.0.1:8798;
+    keepalive 64;
+}
+
+# ───── inside server { } ─────
+location /api/ {
+    limit_except GET HEAD { deny all; }
+    # generous: a page view makes a handful of /api requests, and most are served from the cache
+    limit_req zone=pq_api_ip burst=120 nodelay;
+    limit_req_status 429;
+
+    proxy_pass http://pq_indexer;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host "localhost";
+    proxy_set_header Accept-Encoding $pq_api_encoding;
+    proxy_set_header Cookie "";
+    proxy_set_header X-Forwarded-For "";
+    proxy_connect_timeout 2s;
+    proxy_read_timeout 10s;
+
+    # micro-cache: 1 s for documents, longer for "not minted yet" and bad requests; 503 (syncing) and
+    # other errors are never cached. The indexer's Cache-Control is still sent to clients unchanged.
+    proxy_cache pq_api;
+    proxy_cache_key "$uri|$args|$pq_api_encoding";
+    proxy_ignore_headers Cache-Control Expires Vary Set-Cookie;
+    proxy_cache_valid 200 1s;
+    proxy_cache_valid 404 5s;
+    proxy_cache_valid 400 60s;
+    proxy_cache_lock on;
+    proxy_cache_lock_timeout 2s;
+    proxy_cache_use_stale updating error timeout http_500 http_502 http_503 http_504;
+    proxy_cache_background_update on;
+    proxy_cache_revalidate on;
+
+    # cats.json is ~2.6 MB uncompressed (~400 KB compressed) for 10,000 cats: keep it in memory
+    proxy_buffering on;
+    proxy_buffer_size 16k;
+    proxy_buffers 64 64k;
+
+    # the indexer already sends compressed variants
+    gzip off;
+}

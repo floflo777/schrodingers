@@ -1,0 +1,72 @@
+# /etc/systemd/system/pq-indexer.service
+# The collection indexer (app/services/indexer): follows the contracts into SQLite and serves /api on
+# 127.0.0.1:8798 behind nginx (see nginx-api.conf.example). One process, the only writer of its database.
+#
+# Install:
+#   1. Copy the app/ tree to /opt/pq/app (the indexer imports ../../packages/art and ../../shared at
+#      runtime by relative path, so keep the layout). Node 22.18 or newer runs the TypeScript sources
+#      directly; no build and no `npm install` are needed (the indexer has no runtime dependency).
+#   2. Put RPC_URL (it often carries an API key) in /etc/pq/indexer.env, readable by root only:
+#        RPC_URL=https://…
+#   3. Fill COLLECTION, VAULT and DEPLOY_BLOCK below, then
+#        systemctl daemon-reload && systemctl enable --now pq-indexer
+#   4. Check: curl -s 127.0.0.1:8798/healthz   and   journalctl -u pq-indexer -f
+#
+# The first start backfills from DEPLOY_BLOCK (seconds to minutes depending on the node). /api answers
+# 503 until it has caught up with the head. Changing CHAIN_ID, COLLECTION, VAULT or DEPLOY_BLOCK wipes
+# the database on the next start; deleting the database file forces a full re-index.
+[Unit]
+Description=Collection indexer and JSON API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning --import /opt/pq/app/services/indexer/src/register.ts /opt/pq/app/services/indexer/src/main.ts
+Environment=NODE_ENV=production
+EnvironmentFile=/etc/pq/indexer.env
+Environment=CHAIN_ID=1
+Environment=COLLECTION=0x0000000000000000000000000000000000000000
+Environment=VAULT=0x0000000000000000000000000000000000000000
+Environment=DEPLOY_BLOCK=0
+Environment=HOST=127.0.0.1
+Environment=PORT=8798
+Environment=DB_PATH=/var/lib/pq-indexer/index.sqlite
+# 2 s polling sees a new mainnet block within ~2 s; LOG_RANGE must stay within the node's eth_getLogs limit
+Environment=POLL_MS=2000
+Environment=LOG_RANGE=5000
+Environment=REORG_DEPTH=64
+Environment=CONFIRMATIONS=0
+StateDirectory=pq-indexer
+Restart=always
+RestartSec=2
+# a sold-out collection is ~10k cats and a few 100k events: the model and documents fit in ~150 MiB
+MemoryMax=512M
+LimitNOFILE=65536
+
+# hardening: no privilege, writes only to /var/lib/pq-indexer
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

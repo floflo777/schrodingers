@@ -1,0 +1,20 @@
+{
+  "name": "@pq/art",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Traits from a seed and 24x24 pixel rendering of the cats. Port of the original Python generator.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "golden": "python3 golden/gen_golden.py"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
